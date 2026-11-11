@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BME Handover Register</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{
+  --bg:#f3f6f8; --card:#fff; --ink:#16232b; --muted:#5d6f7a; --line:#d5dde2;
+  --brand:#0b7a8f; --brand-dark:#075c6c; --danger:#b3261e; --ok:#1b7a3d;
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top-in{max-width:1000px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top h1{font-size:18px;margin:0;flex:1;min-width:160px}
+nav.tabs{display:flex;gap:6px}
+.tab{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit;color:var(--ink)}
+.tab.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:-1px}
+textarea{resize:vertical;min-height:64px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:2fr 1fr 1fr}
+@media(max-width:700px){.g2,.g3{grid-template-columns:1fr}}
+button{font:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:#fff;padding:9px 14px;border-radius:8px;color:var(--ink)}
+.btn:hover{background:#eef3f5}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--brand-dark)}
+.btn.danger{color:var(--danger);border-color:#e6b8b5}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+h2{font-size:16px;margin:0 0 12px}
+.unit-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:700px){.unit-pick{grid-template-columns:1fr}}
+.unit{border:2px solid var(--line);border-radius:10px;padding:10px;background:#fff;text-align:left;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.unit img{height:34px;max-width:100%;object-fit:contain}
+.unit span{font-weight:600;font-size:14px}
+.unit.sel{border-color:var(--brand);background:#e8f5f8}
+/* items editor */
+.items{width:100%;border-collapse:collapse}
+.items th{font-size:12px;text-align:left;color:var(--muted);padding:4px 4px}
+.items td{padding:3px 4px;vertical-align:top}
+.items .sn{width:34px;text-align:center;color:var(--muted);padding-top:12px}
+.items .qty{width:74px}
+.items .ser{width:22%}
+.items .rm{width:44px}
+@media(max-width:700px){
+  .items thead{display:none}
+  .items tr{display:grid;grid-template-columns:1fr 80px;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px}
+  .items td{padding:0}.items .sn{display:none}.items .qty,.items .ser,.items .rm{width:auto}
+  .items td.nm{grid-column:1/-1}.items td.ser{grid-column:1/2}.items td.qty{grid-column:2/3}
+  .items td.rk{grid-column:1/-1}.items td.rm{grid-column:1/-1}
+}
+/* signature */
+.sig{border:1px dashed #8aa0ab;border-radius:8px;background:#fcfdfe;touch-action:none;display:block;width:100%;height:120px;cursor:crosshair}
+.sig-wrap{position:relative}
+.sig-hint{position:absolute;left:10px;top:8px;font-size:12px;color:#9ab;pointer-events:none}
+.msg{padding:10px 12px;border-radius:8px;margin:10px 0;font-size:14px}
+.msg.err{background:#fdecea;color:var(--danger)}
+.msg.ok{background:#e6f4ea;color:var(--ok)}
+.hidden{display:none!important}
+/* records */
+table.list{width:100%;border-collapse:collapse;font-size:14px}
+table.list th{text-align:left;font-size:12px;color:var(--muted);border-bottom:2px solid var(--line);padding:8px 6px;white-space:nowrap}
+table.list td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+table.list tr:hover td{background:#f7fafb}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#e8f5f8;color:var(--brand-dark)}
+.scroll{overflow-x:auto}
+/* login */
+.login{max-width:360px;margin:12vh auto;text-align:center}
+.login img{height:40px;margin:0 8px}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(10,20,26,.55);z-index:20;overflow:auto;padding:16px}
+.modal-in{background:#fff;max-width:900px;margin:0 auto;border-radius:12px;padding:14px}
+.modal-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;position:sticky;top:0;background:#fff;padding-bottom:8px;z-index:2}
+
+/* ===== The paper form (screen view, print, PDF) ===== */
+.sheet{background:#fff;color:#000;font:13px/1.35 Arial,Helvetica,sans-serif;border:1px solid #000;padding:0;width:100%}
+.sheet *{box-sizing:border-box}
+.sh-head{display:flex;align-items:center;border-bottom:1px solid #000;padding:8px 10px;gap:10px}
+.sh-head .logo{width:210px;flex:none}
+.sh-head .logo img{max-height:52px;max-width:100%;object-fit:contain;display:block}
+.sh-head .ttl{flex:1;text-align:center}
+.sh-head .ttl b{font-size:20px;display:block}
+.sh-head .ttl span{font-size:12px}
+.sh-head .ref{width:190px;flex:none;text-align:right;font-size:12px}
+.sheet table{width:100%;border-collapse:collapse}
+.sheet th,.sheet td{border:1px solid #000;padding:5px 6px;text-align:left;vertical-align:top;word-break:break-word}
+.sheet th{background:#f0f0f0;font-size:12px}
+.sheet td.c,.sheet th.c{text-align:center}
+.sheet tr{page-break-inside:avoid}
+.sheet .rem{border-top:1px solid #000;padding:6px 8px;min-height:44px}
+.sign{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #000}
+.sign>div{padding:0}
+.sign>div+div{border-left:1px solid #000}
+.sign h4{margin:0;padding:6px 8px;border-bottom:1px solid #000;background:#f0f0f0;font-size:13px}
+.sign .ln{padding:5px 8px;border-bottom:1px solid #000;min-height:28px}
+.sign .ln:last-child{border-bottom:0}
+.sign .ln b{font-weight:700}
+.sign .sigbox{height:66px;display:flex;align-items:center}
+.sign .sigbox img{max-height:60px;max-width:100%}
+.sh-foot{padding:4px 8px;font-size:10px;color:#444;border-top:1px solid #000}
+
+#printHost{display:none}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}
+  body>*:not(#printHost){display:none!important}
+  #printHost{display:block!important}
+  .sheet{border:1px solid #000}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="loginView" class="hidden">
+  <div class="login card">
+    <p><img src="/logo-maatri.png" alt="Mediversal Maatri"><img src="/logo-mediversal.png" alt="Mediversal"></p>
+    <h2>BME Handover Register</h2>
+    <p style="color:var(--muted);margin-top:0">Enter the access code to continue.</p>
+    <form id="loginForm">
+      <input id="codeInput" type="password" autocomplete="current-password" placeholder="Access code" required>
+      <div id="loginErr" class="msg err hidden"></div>
+      <p><button class="btn primary" style="width:100%" id="loginBtn">Unlock</button></p>
+    </form>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="appView" class="hidden">
+<header class="top"><div class="top-in">
+  <h1>BME Handover Register</h1>
+  <nav class="tabs">
+    <button class="tab active" data-tab="new">New Handover</button>
+    <button class="tab" data-tab="records">Previous Records</button>
+  </nav>
+  <button class="btn" id="lockBtn" title="Forget the access code on this device">Lock</button>
+</div></header>
+
+<main>
+<!-- NEW HANDOVER -->
+<section id="newView">
+  <div class="card">
+    <h2>1. Select unit</h2>
+    <div class="unit-pick" id="unitPick"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Handover details</h2>
+    <div class="grid g2">
+      <div><label for="hDate">Handover date</label><input type="date" id="hDate"></div>
+      <div><label for="uDept">User department *</label><input id="uDept" placeholder="e.g. ICU, OT, Radiology" maxlength="120"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. Equipment / accessories</h2>
+    <table class="items">
+      <thead><tr><th class="sn">S.No.</th><th>Equipment / Accessories details</th><th class="qty">Qty</th><th class="ser">Serial number</th><th>Remarks</th><th class="rm"></th></tr></thead>
+      <tbody id="itemBody"></tbody>
+    </table>
+    <p><button class="btn" id="addItem" type="button">+ Add item</button></p>
+    <label for="gRemarks">Overall remarks</label>
+    <textarea id="gRemarks" maxlength="1000" placeholder="Condition of equipment, training given, warranty details, etc."></textarea>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h2>User department (receiver)</h2>
+      <div class="grid">
+        <div><label>Name *</label><input id="uName" maxlength="120"></div>
+        <div class="grid g2">
+          <div><label>Emp ID</label><input id="uEmp" maxlength="40"></div>
+          <div><label>Date</label><input type="date" id="uDate"></div>
+        </div>
+        <div><label>Signature *</label>
+          <div class="sig-wrap"><canvas class="sig" id="uSig"></canvas><span class="sig-hint" id="uSigHint">Sign here</span></div>
+          <button class="btn" type="button" data-clear="uSig" style="margin-top:6px">Clear signature</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>BME department (giver)</h2>
+      <div class="grid">
+        <div><label>Name *</label><input id="bName" maxlength="120"></div>
+        <div class="grid g2">
+          <div><label>Emp ID</label><input id="bEmp" maxlength="40"></div>
+          <div><label>Date</label><input type="date" id="bDate"></div>
+        </div>
+        <div><label>Signature *</label>
+          <div class="sig-wrap"><canvas class="sig" id="bSig"></canvas><span class="sig-hint" id="bSigHint">Sign here</span></div>
+          <button class="btn" type="button" data-clear="bSig" style="margin-top:6px">Clear signature</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="formMsg" class="msg hidden"></div>
+  <div class="row">
+    <button class="btn primary" id="saveBtn">Save handover</button>
+    <button class="btn" id="resetBtn" type="button">Reset form</button>
+    <span class="spacer"></span>
+    <button class="btn" id="blankBtn" type="button">Print blank form</button>
+  </div>
+</section>
+
+<!-- RECORDS -->
+<section id="recordsView" class="hidden">
+  <div class="card">
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+      <div><label>Unit</label><select id="fUnit"><option value="">All units</option></select></div>
+      <div><label>From date</label><input type="date" id="fFrom"></div>
+      <div><label>To date</label><input type="date" id="fTo"></div>
+      <div><label>Search</label><input id="fText" placeholder="Name, dept, item, serial, ref…"></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="refreshBtn">Refresh</button>
+      <button class="btn" id="csvBtn">Download list (CSV)</button>
+      <span class="spacer"></span>
+      <span id="countLbl" style="color:var(--muted)"></span>
+    </div>
+  </div>
+  <div class="card scroll">
+    <div id="listMsg" class="msg hidden"></div>
+    <table class="list">
+      <thead><tr><th>Ref no.</th><th>Date</th><th>Unit</th><th>User dept / receiver</th><th>BME person</th><th>Items</th><th></th></tr></thead>
+      <tbody id="listBody"></tbody>
+    </table>
+  </div>
+</section>
+</main>
+</div>
+
+<!-- RECORD MODAL -->
+<div id="modal" class="modal hidden">
+  <div class="modal-in">
+    <div class="modal-bar">
+      <button class="btn primary" id="mPrint">Print</button>
+      <button class="btn" id="mPdf">Download PDF</button>
+      <span class="spacer"></span>
+      <button class="btn danger" id="mDelete">Delete</button>
+      <button class="btn" id="mClose">Close</button>
+    </div>
+    <div id="mBody"></div>
+  </div>
+</div>
+
+<div id="printHost"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+<script>
+(function(){
+'use strict';
+
+const UNITS = {
+  MMH:{name:'Mediversal Maatri Hospital', logo:'/logo-maatri.png'},
+  MH :{name:'Mediversal Multi Super Specialty Hospital', logo:'/logo-mediversal.png'},
+  MSH:{name:'Mediversal Simran Hospital', logo:'/logo-mediversal.png'}
+};
+const $ = (id)=>document.getElementById(id);
+const esc = (s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayISO = ()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const fmtDate = (iso)=>/^\d{4}-\d{2}-\d{2}/.test(iso||'') ? iso.slice(8,10)+'-'+iso.slice(5,7)+'-'+iso.slice(0,4) : '';
+
+/* ---------- auth + api ---------- */
+let CODE = '';
+try { CODE = localStorage.getItem('hv_code') || ''; } catch(e){}
+class AuthError extends Error{}
+async function api(path, opts={}){
+  const res = await fetch(path, {...opts, headers:{'content-type':'application/json','x-access-code':CODE, ...(opts.headers||{})}});
+  let data = null; try { data = await res.json(); } catch(e){}
+  if(res.status===401){ throw new AuthError('Invalid access code'); }
+  if(!res.ok) throw new Error((data&&data.error)||('Request failed ('+res.status+')'));
+  return data;
+}
+function showLogin(msg){
+  $('appView').classList.add('hidden'); $('loginView').classList.remove('hidden');
+  const e=$('loginErr'); if(msg){e.textContent=msg;e.classList.remove('hidden')}else e.classList.add('hidden');
+  $('codeInput').focus();
+}
+function showApp(){ $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden'); }
+$('loginForm').addEventListener('submit', async (ev)=>{
+  ev.preventDefault();
+  CODE = $('codeInput').value.trim();
+  $('loginBtn').disabled = true;
+  try{
+    await api('/api/auth');
+    try{ localStorage.setItem('hv_code', CODE); }catch(e){}
+    $('codeInput').value=''; showApp(); initApp();
+  }catch(e){ showLogin(e instanceof AuthError ? 'That access code is not correct.' : e.message); }
+  finally{ $('loginBtn').disabled=false; }
+});
+$('lockBtn').addEventListener('click', ()=>{
+  CODE=''; try{localStorage.removeItem('hv_code')}catch(e){}
+  showLogin();
+});
+
+/* ---------- paper sheet renderer ---------- */
+function sheetHTML(rec, opts={}){
+  const u = UNITS[rec.unit] || {name:rec.unitName||'', logo:'/logo-mediversal.png'};
+  const minRows = opts.minRows ?? 8;
+  const items = (rec.items||[]).slice();
+  while(items.length<minRows) items.push({});
+  const rows = items.map((it,i)=>`<tr>
+    <td class="c">${it.name?i+1:'&nbsp;'}</td><td>${esc(it.name)}</td><td class="c">${esc(it.qty)}</td><td>${esc(it.serial)}</td><td>${esc(it.remarks)}</td></tr>`).join('');
+  const ud = rec.userDept||{}, bd = rec.bmeDept||{};
+  const sig = (p)=>p.signature?`<img alt="signature" src="${p.signature}">`:'';
+  return `<div class="sheet">
+    <div class="sh-head">
+      <div class="logo"><img src="${u.logo}" alt=""></div>
+      <div class="ttl"><b>BME Handover</b><span>${esc(u.name)}</span></div>
+      <div class="ref">${rec.id?`Ref: <b>${esc(rec.id)}</b><br>`:'Ref: ____________<br>'}Date: <b>${esc(fmtDate(rec.handoverDate))||'__ / __ / ____'}</b></div>
+    </div>
+    <table>
+      <thead><tr><th class="c" style="width:48px">S.No.</th><th>Equipment / Accessories Details</th><th class="c" style="width:56px">Qty</th><th style="width:22%">Serial Number</th><th style="width:24%">Remarks</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="rem"><b>Remarks:</b> ${esc(rec.remarks)}</div>
+    <div class="sign">
+      <div>
+        <h4>User Department - ${esc(ud.department)}</h4>
+        <div class="ln"><b>Name:</b> ${esc(ud.name)}</div>
+        <div class="ln sigbox"><b>Signature:&nbsp;</b> ${sig(ud)}</div>
+        <div class="ln"><b>Emp Id:</b> ${esc(ud.empId)}</div>
+        <div class="ln"><b>Date:</b> ${esc(fmtDate(ud.date))}</div>
+      </div>
+      <div>
+        <h4>BME Department</h4>
+        <div class="ln"><b>Name:</b> ${esc(bd.name)}</div>
+        <div class="ln sigbox"><b>Signature:&nbsp;</b> ${sig(bd)}</div>
+        <div class="ln"><b>Emp Id:</b> ${esc(bd.empId)}</div>
+        <div class="ln"><b>Date:</b> ${esc(fmtDate(bd.date))}</div>
+      </div>
+    </div>
+  </div>`;
+}
+function printHTML(html){
+  const host=$('printHost'); host.innerHTML=html;
+  const imgs=[...host.querySelectorAll('img')];
+  Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>{
+    window.print(); setTimeout(()=>{host.innerHTML=''},500);
+  });
+}
+async function downloadPDF(html, filename){
+  if(!window.html2pdf){ alert('PDF library could not load (check internet connection). Use Print and choose "Save as PDF" instead.'); return; }
+  const el=document.createElement('div');
+  el.style.cssText='position:fixed;left:-10000px;top:0;width:190mm;background:#fff';
+  el.innerHTML=html; document.body.appendChild(el);
+  try{
+    await Promise.all([...el.querySelectorAll('img')].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r})));
+    await window.html2pdf().set({margin:10,filename,image:{type:'jpeg',quality:0.95},
+      html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(el.firstElementChild).save();
+  } finally { el.remove(); }
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t===b));
+  const t=b.dataset.tab;
+  $('newView').classList.toggle('hidden',t!=='new');
+  $('recordsView').classList.toggle('hidden',t!=='records');
+  if(t==='records') loadRecords();
+}));
+
+/* ---------- unit picker ---------- */
+let unit = '';
+function buildUnits(){
+  $('unitPick').innerHTML = Object.entries(UNITS).map(([k,u])=>
+    `<button type="button" class="unit" data-u="${k}"><img src="${u.logo}" alt=""><span>${esc(u.name)}</span></button>`).join('');
+  $('unitPick').querySelectorAll('.unit').forEach(b=>b.addEventListener('click',()=>{
+    unit=b.dataset.u; $('unitPick').querySelectorAll('.unit').forEach(x=>x.classList.toggle('sel',x===b));
+  }));
+  $('fUnit').innerHTML = '<option value="">All units</option>'+Object.entries(UNITS).map(([k,u])=>`<option value="${k}">${esc(u.name)}</option>`).join('');
+}
+
+/* ---------- items editor ---------- */
+function addItemRow(v={}){
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td class="sn"></td>
+   <td class="nm"><input data-f="name" placeholder="Equipment / accessory" maxlength="200" value="${esc(v.name||'')}"></td>
+   <td class="qty"><input data-f="qty" type="number" min="0" inputmode="numeric" placeholder="Qty" value="${esc(v.qty||'')}"></td>
+   <td class="ser"><input data-f="serial" placeholder="Serial no." maxlength="200" value="${esc(v.serial||'')}"></td>
+   <td class="rk"><input data-f="remarks" placeholder="Remarks" maxlength="300" value="${esc(v.remarks||'')}"></td>
+   <td class="rm"><button class="btn" type="button" title="Remove row">✕</button></td>`;
+  tr.querySelector('.rm button').addEventListener('click',()=>{ if($('itemBody').children.length>1){tr.remove();renumber();} else tr.querySelectorAll('input').forEach(i=>i.value=''); });
+  $('itemBody').appendChild(tr); renumber();
+}
+function renumber(){ [...$('itemBody').children].forEach((tr,i)=>tr.querySelector('.sn').textContent=i+1); }
+$('addItem').addEventListener('click',()=>{addItemRow(); const l=$('itemBody').lastElementChild.querySelector('input'); l.focus();});
+function readItems(){
+  return [...$('itemBody').children].map(tr=>{
+    const o={}; tr.querySelectorAll('input').forEach(i=>o[i.dataset.f]=i.value.trim()); if(!o.qty && o.name) o.qty='1'; return o;
+  }).filter(i=>i.name);
+}
+
+/* ---------- signature pads ---------- */
+function pad(id,hintId){
+  const c=$(id), ctx=c.getContext('2d'); let drawing=false, drawn=false, last=null;
+  function size(){ // fixed logical resolution keeps stored PNGs small
+    const keep = drawn ? c.toDataURL() : null;
+    c.width=600; c.height=Math.round(600*c.clientHeight/Math.max(c.clientWidth,1))||180;
+    ctx.lineWidth=3; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle='#0a1f44';
+    if(keep){const im=new Image(); im.onload=()=>ctx.drawImage(im,0,0,c.width,c.height); im.src=keep;}
+  }
+  const pos=(e)=>{const r=c.getBoundingClientRect();return {x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height}};
+  c.addEventListener('pointerdown',e=>{e.preventDefault();c.setPointerCapture(e.pointerId);drawing=true;last=pos(e);ctx.beginPath();ctx.arc(last.x,last.y,1.4,0,7);ctx.fill();drawn=true;$(hintId).classList.add('hidden')});
+  c.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p});
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>c.addEventListener(t,()=>{drawing=false}));
+  return {
+    init:size,
+    clear(){ctx.clearRect(0,0,c.width,c.height);drawn=false;$(hintId).classList.remove('hidden')},
+    isEmpty:()=>!drawn,
+    data:()=>drawn?c.toDataURL('image/png'):''
+  };
+}
+let uPad, bPad;
+document.querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',()=>(b.dataset.clear==='uSig'?uPad:bPad).clear()));
+
+/* ---------- form actions ---------- */
+function setMsg(el,text,kind){ el.textContent=text||''; el.className='msg '+(kind||'')+(text?'':' hidden'); }
+function resetForm(){
+  unit=''; $('unitPick').querySelectorAll('.unit').forEach(x=>x.classList.remove('sel'));
+  ['uDept','gRemarks','uName','uEmp','bName','bEmp'].forEach(i=>$(i).value='');
+  ['hDate','uDate','bDate'].forEach(i=>$(i).value=todayISO());
+  $('itemBody').innerHTML=''; for(let i=0;i<5;i++) addItemRow();
+  uPad.clear(); bPad.clear(); setMsg($('formMsg'),'');
+}
+$('resetBtn').addEventListener('click',()=>{ if(confirm('Clear everything entered in this form?')) resetForm(); });
+$('blankBtn').addEventListener('click',()=>{
+  printHTML(sheetHTML({unit:unit||'MH',unitName:'',handoverDate:'',items:[],userDept:{},bmeDept:{}},{minRows:12}));
+});
+$('saveBtn').addEventListener('click', async ()=>{
+  const msg=$('formMsg'); setMsg(msg,'');
+  const items=readItems();
+  const problems=[];
+  if(!unit) problems.push('select the unit');
+  if(!$('uDept').value.trim()) problems.push('enter the user department');
+  if(!items.length) problems.push('add at least one item');
+  if(!$('uName').value.trim()) problems.push('enter the receiver\'s name');
+  if(!$('bName').value.trim()) problems.push('enter the BME person\'s name');
+  if(uPad.isEmpty()) problems.push('add the user department signature');
+  if(bPad.isEmpty()) problems.push('add the BME signature');
+  if(problems.length){ setMsg(msg,'Please '+problems.join(', ')+'.','err'); window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}); return; }
+  const body={
+    unit, handoverDate:$('hDate').value, items, remarks:$('gRemarks').value,
+    userDept:{department:$('uDept').value,name:$('uName').value,empId:$('uEmp').value,date:$('uDate').value,signature:uPad.data()},
+    bmeDept:{name:$('bName').value,empId:$('bEmp').value,date:$('bDate').value,signature:bPad.data()}
+  };
+  $('saveBtn').disabled=true; $('saveBtn').textContent='Saving…';
+  try{
+    const r=await api('/api/records',{method:'POST',body:JSON.stringify(body)});
+    resetForm();
+    setMsg(msg,'Saved. Reference no. '+r.id+'. Find it under "Previous Records" to print or download.','ok');
+    window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+  }catch(e){
+    if(e instanceof AuthError) return showLogin('Session expired. Enter the access code again.');
+    setMsg(msg,e.message,'err');
+  }finally{ $('saveBtn').disabled=false; $('saveBtn').textContent='Save handover'; }
+});
+
+/* ---------- records ---------- */
+let ALL=[];
+async function loadRecords(){
+  setMsg($('listMsg'),'Loading…',''); $('listBody').innerHTML='';
+  try{ ALL=(await api('/api/records')).records||[]; setMsg($('listMsg'),''); renderList(); }
+  catch(e){ if(e instanceof AuthError) return showLogin('Session expired. Enter the access code again.'); setMsg($('listMsg'),e.message,'err'); }
+}
+function filtered(){
+  const u=$('fUnit').value, f=$('fFrom').value, t=$('fTo').value, q=$('fText').value.trim().toLowerCase();
+  return ALL.filter(r=>(!u||r.unit===u)&&(!f||r.handoverDate>=f)&&(!t||r.handoverDate<=t)&&
+    (!q||[r.id,r.department,r.userName,r.userEmpId,r.bmeName,r.bmeEmpId,r.itemsSummary,r.serials].join(' ').toLowerCase().includes(q)));
+}
+function renderList(){
+  const rows=filtered();
+  $('countLbl').textContent=rows.length+' of '+ALL.length+' record'+(ALL.length===1?'':'s');
+  $('listBody').innerHTML=rows.length?rows.map(r=>`<tr>
+    <td><b>${esc(r.id)}</b></td><td style="white-space:nowrap">${esc(fmtDate(r.handoverDate))}</td>
+    <td><span class="pill">${esc(r.unit)}</span><br><small>${esc(r.unitName)}</small></td>
+    <td>${esc(r.department)}<br><small>${esc(r.userName)}${r.userEmpId?' ('+esc(r.userEmpId)+')':''}</small></td>
+    <td>${esc(r.bmeName)}${r.bmeEmpId?'<br><small>'+esc(r.bmeEmpId)+'</small>':''}</td>
+    <td>${r.itemCount} item${r.itemCount===1?'':'s'}<br><small>${esc((r.itemsSummary||'').slice(0,80))}${(r.itemsSummary||'').length>80?'…':''}</small></td>
+    <td><button class="btn" data-open="${esc(r.id)}">Open</button></td></tr>`).join('')
+    :'<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:24px">No records found.</td></tr>';
+  $('listBody').querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openRecord(b.dataset.open)));
+}
+['fUnit','fFrom','fTo'].forEach(i=>$(i).addEventListener('change',renderList));
+$('fText').addEventListener('input',renderList);
+$('refreshBtn').addEventListener('click',loadRecords);
+$('csvBtn').addEventListener('click',()=>{
+  const cols=[['Ref no.','id'],['Date','handoverDate'],['Unit','unitName'],['User department','department'],['Receiver name','userName'],['Receiver Emp ID','userEmpId'],['BME person','bmeName'],['BME Emp ID','bmeEmpId'],['No. of items','itemCount'],['Total qty','totalQty'],['Items','itemsSummary'],['Serial numbers','serials'],['Saved at','createdAt']];
+  const q=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const csv='﻿'+[cols.map(c=>q(c[0])).join(',')].concat(filtered().map(r=>cols.map(c=>q(r[c[1]])).join(','))).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='handover-records-'+todayISO()+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+});
+
+let current=null;
+async function openRecord(id){
+  $('mBody').innerHTML='<p style="padding:20px">Loading…</p>'; $('modal').classList.remove('hidden'); document.body.style.overflow='hidden';
+  try{ current=await api('/api/record?id='+encodeURIComponent(id)); $('mBody').innerHTML=sheetHTML(current); }
+  catch(e){ if(e instanceof AuthError){closeModal();return showLogin('Session expired. Enter the access code again.');} $('mBody').innerHTML='<div class="msg err">'+esc(e.message)+'</div>'; current=null; }
+}
+function closeModal(){ $('modal').classList.add('hidden'); document.body.style.overflow=''; current=null; }
+$('mClose').addEventListener('click',closeModal);
+$('mPrint').addEventListener('click',()=>{ if(current) printHTML(sheetHTML(current)); });
+$('mPdf').addEventListener('click',async()=>{ if(!current) return; const b=$('mPdf'); b.disabled=true; b.textContent='Preparing…';
+  try{ await downloadPDF(sheetHTML(current),'Handover_'+current.id+'.pdf'); } finally{ b.disabled=false; b.textContent='Download PDF'; } });
+$('mDelete').addEventListener('click',async()=>{
+  if(!current||!confirm('Permanently delete record '+current.id+'? This cannot be undone.')) return;
+  try{ await api('/api/record?id='+encodeURIComponent(current.id),{method:'DELETE'}); closeModal(); loadRecords(); }
+  catch(e){ alert(e.message); }
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('modal').classList.contains('hidden')) closeModal(); });
+
+/* ---------- boot ---------- */
+let booted=false;
+function initApp(){
+  if(booted) return; booted=true;
+  buildUnits(); uPad=pad('uSig','uSigHint'); bPad=pad('bSig','bSigHint'); uPad.init(); bPad.init(); resetForm();
+}
+(async function start(){
+  if(!CODE) return showLogin();
+  try{ await api('/api/auth'); showApp(); initApp(); }
+  catch(e){ showLogin(e instanceof AuthError?'':'Could not reach the server. '+e.message); }
+})();
+})();
+</script>
+</body>
+</html>
