@@ -1,5 +1,4 @@
-import { get, del } from '@vercel/blob';
-import { ID_RE, requireAuth, streamToText } from './_lib.js';
+import { ID_RE, requireAuth, db } from './_lib.js';
 
 // GET /api/record?id=...    -> full record (with signatures)
 // DELETE /api/record?id=... -> remove a record
@@ -9,12 +8,12 @@ export default async function handler(req, res) {
   if (!ID_RE.test(id)) return res.status(400).json({ error: 'Invalid record id.' });
   try {
     if (req.method === 'GET') {
-      const r = await get(`full/${id}.json`, { access: 'private', useCache: false });
-      if (!r || !r.stream) return res.status(404).json({ error: 'Record not found.' });
-      return res.status(200).json(JSON.parse(await streamToText(r.stream)));
+      const rows = await (await db()).query('SELECT record FROM handover_records WHERE id = $1', [id]);
+      if (!rows.length) return res.status(404).json({ error: 'Record not found.' });
+      return res.status(200).json(rows[0].record);
     }
     if (req.method === 'DELETE') {
-      await del([`meta/${id}.json`, `full/${id}.json`]);
+      await (await db()).query('DELETE FROM handover_records WHERE id = $1', [id]);
       return res.status(200).json({ ok: true });
     }
     res.setHeader('Allow', 'GET, DELETE');

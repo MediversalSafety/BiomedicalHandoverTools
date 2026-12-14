@@ -3,9 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "BME equipment handover forms with cloud record storage (Vercel Blob)",
+  "description": "BME equipment handover forms with cloud record storage (Neon Postgres)",
+  "scripts": {
+    "test": "node dev/test-api.mjs"
+  },
   "dependencies": {
-    "@vercel/blob": "^2.0.0"
+    "@neondatabase/serverless": "1.2.2"
   },
   "engines": {
     "node": ">=20"
