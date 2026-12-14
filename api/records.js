@@ -1,25 +1,7 @@
-import { put, list, get } from '@vercel/blob';
-import { UNITS, requireAuth, streamToText, clip, validSignature } from './_lib.js';
+import { UNITS, requireAuth, db, clip, validSignature } from './_lib.js';
 
-// Storage layout in the private Blob store:
-//   meta/<id>.json  small summary used for the records list
-//   full/<id>.json  complete record including signature images
-async function readJson(pathname) {
-  const r = await get(pathname, { access: 'private', useCache: false });
-  if (!r || !r.stream) return null;
-  return JSON.parse(await streamToText(r.stream));
-}
-
-async function listAll(prefix) {
-  const out = [];
-  let cursor;
-  do {
-    const page = await list({ prefix, cursor, limit: 1000 });
-    out.push(...page.blobs);
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
-  return out;
-}
+// Records are rows in handover_records (Neon Postgres): meta = summary for the Previous Records list,
+// record = the full form including signature images.
 
 function makeId(unit) {
   const ist = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString(); // IST wall-clock
@@ -35,10 +17,9 @@ export default async function handler(req, res) {
   if (!(await requireAuth(req, res))) return;
   try {
     if (req.method === 'GET') {
-      const blobs = await listAll('meta/');
-      const metas = await Promise.all(blobs.map((b) => readJson(b.pathname).catch(() => null)));
-      const records = metas.filter(Boolean).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
-      return res.status(200).json({ records });
+      const sql = await db();
+      const rows = await sql.query('SELECT meta FROM handover_records ORDER BY created_at DESC');
+      return res.status(200).json({ records: rows.map((r) => r.meta) });
     }
 
     if (req.method === 'POST') {
@@ -100,9 +81,11 @@ export default async function handler(req, res) {
         itemsSummary: items.map((i) => i.name).join(', ').slice(0, 300),
         serials: items.map((i) => i.serial).filter(Boolean).join(', ').slice(0, 300),
       };
-      const opts = { access: 'private', contentType: 'application/json', addRandomSuffix: false };
-      await put(`full/${id}.json`, JSON.stringify(record), opts);
-      await put(`meta/${id}.json`, JSON.stringify(meta), opts);
+      const sql = await db();
+      await sql.query(
+        'INSERT INTO handover_records (id, unit, created_at, handover_date, meta, record) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)',
+        [id, unit, createdAt, record.handoverDate, JSON.stringify(meta), JSON.stringify(record)]
+      );
       return res.status(201).json({ ok: true, id });
     }
 

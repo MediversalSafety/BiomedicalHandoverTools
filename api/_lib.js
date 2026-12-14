@@ -27,8 +27,20 @@ export async function requireAuth(req, res) {
   return true;
 }
 
-export async function streamToText(stream) {
-  return await new Response(stream).text();
+// Neon Postgres (DATABASE_URL). Table, created once in the database:
+//   CREATE TABLE handover_records (id text PRIMARY KEY, unit text NOT NULL CHECK (unit IN ('MMH','MH','MSH')),
+//     created_at timestamptz NOT NULL DEFAULT now(), handover_date date, meta jsonb NOT NULL, record jsonb NOT NULL);
+//   CREATE INDEX handover_records_created ON handover_records (created_at DESC);
+let sqlPromise;
+export function db() {
+  if (!sqlPromise) {
+    sqlPromise = (async () => {
+      if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
+      const { neon } = await import('@neondatabase/serverless');
+      return neon(process.env.DATABASE_URL);
+    })();
+  }
+  return sqlPromise;
 }
 
 export function clip(v, max) {
